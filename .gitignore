@@ -1,0 +1,65 @@
+# Build output
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+publish/
+artifacts/
+*.dll
+*.exe
+*.pdb
+*.cache
+*.ilk
+*.exp
+*.lib
+
+# Visual Studio / Rider / VS Code
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+_ReSharper*/
+*.sln.iml
+
+# .NET tooling
+project.lock.json
+project.fragment.lock.json
+*.nuget.props
+*.nuget.targets
+packages/
+TestResults/
+coverage*.json
+coverage*.xml
+*.coverage
+*.trx
+BenchmarkDotNet.Artifacts/
+dotnet-tools.json.lock
+
+# Large binaries that must never be committed
+*.onnx
+*.onnx.data
+*.pth
+*.ckpt
+*.bin
+*.rar
+*.7z
+*.zip
+*.iso
+
+# Local app data / scratch
+T.O.N.S/
+TONS_Asset_Retriever/
+*.log
+*.tmp
+*.bak
+Thumbs.db
+ehthumbs.db
+desktop.ini
+
+# OS noise
+.DS_Store
+._*

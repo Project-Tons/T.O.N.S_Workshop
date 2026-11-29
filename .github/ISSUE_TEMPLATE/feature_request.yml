@@ -1,0 +1,65 @@
+name: Feature request
+description: Suggest a capability or an improvement to existing behaviour.
+title: "[Feature]: "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please describe the **problem** first and the solution second. Requests that explain
+        the underlying need are far easier to evaluate than a list of UI changes.
+
+        This project is a download client: it will not add anything whose purpose is to
+        bypass a paywall, DRM, an access control, or the terms of a site.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+      description: What is awkward or impossible today?
+      placeholder: I add twenty links at once and I cannot tell which one has already finished without scrolling the queue.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      placeholder: Sort the queue by state, and show a per-state count in the header.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+      description: Including "do nothing" and any workaround you use today.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Adding links / URL handling
+        - Queue and download engine
+        - Built-in Store
+        - History and Library
+        - File naming and destination folders
+        - Interface and appearance
+        - Performance and resource usage
+        - Installation, packaging, and updates
+        - Documentation
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmations
+      options:
+        - label: I searched existing issues and this is not already requested.
+          required: true
+        - label: I understand the project is volunteer-maintained and this request may not be implemented.
+          required: false

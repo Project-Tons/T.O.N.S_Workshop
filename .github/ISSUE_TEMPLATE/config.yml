@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/Project-Tons/T.O.N.S_Workshop/blob/main/SECURITY.md
+    about: Please report security problems privately. Do not open a public issue.
+  - name: Installation and troubleshooting help
+    url: https://github.com/Project-Tons/T.O.N.S_Workshop#troubleshooting
+    about: SmartScreen warnings, links that do not resolve, stalled downloads, and verifying a checksum.
+  - name: Download the latest release
+    url: https://github.com/Project-Tons/T.O.N.S_Workshop/releases/latest
+    about: Get the newest build, its checksum, and SHA256SUMS.txt.

@@ -1,0 +1,131 @@
+name: Backfill release checksums
+
+# The `Release checksums` workflow only runs for releases published after it
+# existed. This job covers the releases that predate it: on every push to main it
+# looks for releases that still have no SHA256SUMS.txt asset, generates one from
+# the real downloaded files, and attaches it. Once every release has a checksum
+# file the job finds nothing to do and exits in a few seconds.
+#
+# It is also the correct way to repair a release whose asset was replaced: delete
+# the old SHA256SUMS.txt asset and push any commit, or run this workflow manually.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: backfill-checksums
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    name: Attach SHA256SUMS.txt to releases that lack it
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find releases missing SHA256SUMS.txt
+        id: find
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # Use the REST API rather than `gh release list --json`, which is missing
+          # --json in some gh versions and fails silently inside a process
+          # substitution. Capture the output first so any failure is fatal.
+          found="$(gh api "repos/${REPO}/releases" --paginate \
+            --jq '.[] | select((.assets | map(.name) | index("SHA256SUMS.txt")) | not) | .tag_name')"
+
+          tags=()
+          while IFS= read -r tag; do
+            [ -n "$tag" ] && tags+=("$tag")
+          done <<< "$found"
+
+          if [ "${#tags[@]}" -eq 0 ]; then
+            echo "Every release already has SHA256SUMS.txt; nothing to do."
+            echo "tags=" >> "$GITHUB_OUTPUT"
+          else
+            printf 'Missing checksums: %s\n' "${tags[*]}"
+            {
+              echo "tags<<EOF"
+              printf '%s\n' "${tags[@]}"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Generate and attach checksums
+        if: steps.find.outputs.tags != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TAGS: ${{ steps.find.outputs.tags }}
+        run: |
+          set -euo pipefail
+          while IFS= read -r tag; do
+            [ -z "$tag" ] && continue
+            echo "::group::${tag}"
+
+            work="work/${tag}"
+            mkdir -p "$work"
+            gh release download "$tag" --repo "$REPO" --dir "$work" --clobber
+            rm -f "${work}/SHA256SUMS.txt"
+
+            if [ -z "$(ls -A "$work")" ]; then
+              echo "::warning::${tag} has no downloadable assets; skipping."
+              rm -rf "$work"
+              echo "::endgroup::"
+              continue
+            fi
+
+            # Exclude the checksum file itself: the output redirect creates it
+            # before `find` runs.
+            ( cd "$work" \
+              && find . -maxdepth 1 -type f ! -name 'SHA256SUMS.txt' -printf '%f\0' \
+                 | sort -z \
+                 | xargs -0 -r sha256sum > SHA256SUMS.txt )
+
+            echo "Checksums for ${tag}:"
+            cat "${work}/SHA256SUMS.txt"
+
+            gh release upload "$tag" "${work}/SHA256SUMS.txt" --repo "$REPO" --clobber
+
+            {
+              echo "#### \`${tag}\`"
+              echo
+              echo '```'
+              cat "${work}/SHA256SUMS.txt"
+              echo '```'
+              echo
+            } >> "$GITHUB_STEP_SUMMARY"
+
+            rm -rf "$work"
+            echo "::endgroup::"
+          done <<< "$TAGS"
+
+      - name: Verify every release now has a checksum file
+        if: steps.find.outputs.tags != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TAGS: ${{ steps.find.outputs.tags }}
+        run: |
+          set -euo pipefail
+          missing=0
+          while IFS= read -r tag; do
+            [ -z "$tag" ] && continue
+            names="$(gh api "repos/${REPO}/releases/tags/${tag}" --jq '[.assets[].name] | join(",")')"
+            if printf '%s' "$names" | grep -q 'SHA256SUMS.txt'; then
+              echo "OK: ${tag} now has SHA256SUMS.txt"
+            else
+              echo "::error::${tag} still has no SHA256SUMS.txt (assets: ${names})"
+              missing=1
+            fi
+          done <<< "$TAGS"
+          exit "$missing"
+
+      - name: Notice when nothing was needed
+        if: steps.find.outputs.tags == ''
+        run: echo "No release is missing a checksum file." >> "$GITHUB_STEP_SUMMARY"
